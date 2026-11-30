@@ -194,7 +194,33 @@ export function planLoads(weights: (number | null)[], bar = 45): (Loading | null
 export function loadFrom(weight: number, bar: number, now: number[]): Loading | null {
   if (weight < bar) return null;
   const total = nearest(weight, bar);
-  return { side: bestSide(total, bar, now), total };
+  return { side: addOnto(total, bar, now) ?? bestSide(total, bar, now), total };
+}
+
+/**
+ * Going up from what's on the bar: keep every big plate where it is and only add, the way
+ * people really load (Dan, Nov 30: "add to it rather than removing and then adding"). A small
+ * change plate on the outside has to come off first, so it's the only thing that may.
+ * Fewest new plates wins. null when the weight can't be reached by adding (it went down).
+ */
+function addOnto(total: number, bar: number, now: number[]): number[] | null {
+  const big = now.filter((p) => p > 5);
+  const smallOff = now.length - big.length;
+  let best: number[] | null = null;
+  let cost = Infinity;
+  for (const extra of SIDES) {
+    const side = [...big, ...extra];
+    if (side.filter((p) => p > 5).length > 7) continue;
+    if (Math.abs(bar + 2 * sum(side) - total) > 1e-9) continue;
+    // Leaving the bar exactly as it is beats everything; then fewest plates moved.
+    const sameSmall = smallOff && extra.length === 1 && extra[0] === now[now.length - 1];
+    const c = sameSmall ? 0 : smallOff * 2 + extra.length * 2 + (extra.length ? 0 : 1);
+    if (c < cost) {
+      cost = c;
+      best = sameSmall ? [...now] : side;
+    }
+  }
+  return best;
 }
 
 /** Plates for each set of a block that starts with `start` already on the bar (per side). */
