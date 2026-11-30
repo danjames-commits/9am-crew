@@ -41,3 +41,13 @@ describe('dayView', () => {
     expect(v).toMatchObject({ exists: true, title: 'Heavy day', status: 'published', coach_notes: 'go easy' });
   });
 });
+
+describe('dayView linked lifts', () => {
+  it('lists back-to-back same-lift blocks, and leaves the field off otherwise', () => {
+    const lift = { movement: 'Back squat', pct: [75, 75, 75] as [number, number, number] };
+    const p = (title: string) => ({ kind: 'strength' as const, label: 'Strength', title, versions: ['', '', ''] as [string, string, string], lift });
+    const v = dayView({ ...row, parts: [p('Lighter sets'), p('Top set')] }, '2026-11-04', null, cycles, '2026-11-01');
+    expect(v.linked_lifts).toEqual([expect.stringMatching(/^Parts 1, 2 are back-to-back back squat blocks/)]);
+    expect('linked_lifts' in dayView(row, '2026-11-04', null, cycles, '2026-11-01')).toBe(false);
+  });
+});

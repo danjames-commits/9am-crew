@@ -1,10 +1,18 @@
+'use client';
 import Link from 'next/link';
 import type { Part } from '@/lib/types';
-import { aimRange, setPlan, weightFor } from '@/lib/programming/engine';
+import { aimRange, carryPlan, liftScheme, setPlan, weightFor, type SetLine } from '@/lib/programming/engine';
+import { stackAfter } from '@/lib/plates';
+import { useBar } from '@/lib/useBar';
 import { PlateTable } from './PlateTable';
 
-/** Turns "5×5 @ 76%" into this person's own warm-ups and work sets. */
-export function YourNumbers({ part, level, maxes, bar = 45, setsId }: { part: Part; level: number; maxes: Record<string, number>; bar?: number; setsId?: string }) {
+/**
+ * Turns "5×5 @ 76%" into this person's own warm-ups and work sets.
+ * `before` is the run of same-lift blocks straight before this one (liftChain): when there
+ * is one, this block carries on from what's already on the bar instead of warming up again.
+ */
+export function YourNumbers({ part, level, maxes, setsId, before = [] }: { part: Part; level: number; maxes: Record<string, number>; setsId?: string; before?: Part[] }) {
+  const [bar, setBar] = useBar();
   const lift = part.lift;
   if (!lift) return null;
   const i = level - 1;
@@ -12,11 +20,7 @@ export function YourNumbers({ part, level, maxes, bar = 45, setsId }: { part: Pa
   const movement = lift.movement;
   const est = maxes[movement];
   const pct = lift.pct[i];
-
-  // Sets and reps: from the plan, or read from the text ("5×5", "4 × 10", "set of 5").
-  const scheme = text.match(/(\d+)\s*[×x]\s*(\d+)/);
-  const sets = lift.sets ?? (scheme ? Number(scheme[1]) : 1);
-  const reps = lift.reps ?? (scheme ? Number(scheme[2]) : Number(text.match(/set of (\d+)/)?.[1] ?? 5));
+  const { sets, reps } = liftScheme(lift, text);
 
   const box: React.CSSProperties = { background: 'var(--teal-soft)', color: 'var(--teal-ink)', borderRadius: 12, padding: '10px 12px' };
 
@@ -46,11 +50,42 @@ export function YourNumbers({ part, level, maxes, bar = 45, setsId }: { part: Pa
   }
 
   const work = weightFor(est, pct)!;
-  const lines = setPlan(work, lift.sets ?? sets, reps, bar);
+
+  // The blocks this one carries on from, at this level: back to the first one with a percentage.
+  // A "by feel" block has no set weight, so the chain starts again after it.
+  const prior: Part[] = [];
+  for (let j = before.length - 1; j >= 0 && before[j].lift?.pct[i] != null; j--) prior.unshift(before[j]);
+
+  if (!prior.length) {
+    return (
+      <div className="small" style={box}>
+        <b>Your numbers</b> <span style={{ opacity: 0.8 }}>({pct}% of your {movement.toLowerCase()})</span>
+        <PlateTable lines={setPlan(work, sets, reps, bar)} setsId={setsId} bar={bar} onBar={setBar} />
+      </div>
+    );
+  }
+
+  // Lay out the earlier blocks the same way their own cards do, to know what's on the bar now.
+  let prevWork = 0;
+  const blocks: SetLine[][] = prior.map((p, k) => {
+    const w = weightFor(est, p.lift!.pct[i])!;
+    const s = liftScheme(p.lift!, p.versions[i] ?? '');
+    const lines = k === 0 ? setPlan(w, s.sets, s.reps, bar) : carryPlan(prevWork, w, s.sets, s.reps);
+    prevWork = w;
+    return lines;
+  });
+  const start = stackAfter(
+    blocks.map((b) => b.map((l) => l.weight)),
+    bar,
+  );
+
   return (
     <div className="small" style={box}>
       <b>Your numbers</b> <span style={{ opacity: 0.8 }}>({pct}% of your {movement.toLowerCase()})</span>
-      <PlateTable lines={lines} setsId={setsId} />
+      <div className="plate-carry">
+        Already on the bar: <b>{start.total} lb</b> from the block before. No new warm-up.
+      </div>
+      <PlateTable lines={carryPlan(prevWork, work, sets, reps)} setsId={setsId} bar={bar} onBar={setBar} start={start} />
     </div>
   );
 }

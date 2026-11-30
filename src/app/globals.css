@@ -701,6 +701,7 @@ html.halloween body::before {
 .plate-bars button { min-height: 34px; border: 1.5px solid rgba(23, 66, 61, 0.3); background: var(--glass); color: inherit; border-radius: 17px; padding: 2px 14px; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
 .plate-bars button[aria-pressed='true'] { background: var(--teal-ink); border-color: var(--teal-ink); color: var(--on-teal); }
 .plate-hint { font-size: 12px; opacity: 0.7; margin-top: 4px; }
+.plate-carry { margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: var(--glass); font-size: 13px; }
 .set-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 6px; margin-top: 8px; }
 .set-boxes button { display: grid; gap: 2px; min-height: 56px; padding: 6px 4px; border: 1.5px solid rgba(23, 66, 61, 0.3); background: var(--glass); color: inherit; border-radius: 10px; font: inherit; font-size: 13px; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .set-boxes button span { opacity: 0.75; }

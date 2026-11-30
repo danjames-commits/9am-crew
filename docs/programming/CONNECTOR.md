@@ -38,6 +38,7 @@ One element per weekday:
 - `title` (50 characters or fewer is the house style), `focus`, `why`: member-facing day metadata.
 - `status`: `draft` or `published`.
 - `parts`: ordered list of class blocks (below).
+- `linked_lifts` (read-only, only when there are any): one line per run of back-to-back blocks of the same lift that the app links (see below). Don't send it back; `put_day` ignores it.
 - `coach_notes`: free text, admin-only, at most 2,000 characters.
   - Leave `coach_notes` out of a `put_day` to keep the existing notes. Send `""` to clear them.
 - `updated_at`
@@ -56,6 +57,16 @@ One element per weekday:
 - `outdoor` (optional, on conditioning): `{ title, versions: [Steady, Strong, Full], benchmark? }`.
   - Inside (`versions`) = machines, no running. Outside (`outdoor.versions`) = running.
   - The two sides mirror each other and are time-matched (see RULES.md).
+
+### Back-to-back blocks of the same lift
+
+Two or more parts in a row with the same `lift.movement` (for example `Strength · lighter sets` then `Strength · top set`) are **linked**. The app works this out from the order of the parts; there is no field to set.
+
+- Members warm up once, before the first block. Each later block starts from what's already on the bar: the app shows the plates to add or take off, with no warm-up ramp.
+- The link holds per level: if one block has a `pct` at a level and the other is `null` (by feel), that level warms up again.
+- Write later blocks with **no warm-up in their text** ("warm up", "build to", "work up to", "ramp up" are refused), and give them `minutes` for the work sets only.
+- **Same lift with other work in between is refused.** Put the blocks back to back, or make them one block. Different lifts (squat, then deadlift) are never linked and each get their own warm-up.
+- The preview shows `linked:` lines for each run, and `no longer linked:` when an edit breaks one.
 
 ### Text style
 
@@ -83,6 +94,7 @@ One element per weekday:
    - ✗ problems block the push. Fix every one and preview again.
    - ⚠ warnings are shown so Jake can decide.
    - The preview also warns about any movement that repeats within 2 class days of a changed day.
+   - It lists linked same-lift blocks (`linked:` / `no longer linked:`), see "Back-to-back blocks of the same lift".
 5. **Show Jake** the verbatim preview text, a one-line summary, and a side-by-side of current vs proposed.
 6. **Push or undo:** don't call `push_changes` unless Jake says "push". If a push or undo is refused, re-read live data and redo it. Don't add changes he didn't ask for.
 

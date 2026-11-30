@@ -1,6 +1,7 @@
 // Court6 programming rules, checked on every day a preview changes.
 // problems block the preview (so it can't be pushed); warnings show in the preview text.
 import type { Part } from '../types';
+import { liftChain, liftScheme } from './engine';
 
 export interface RuleDay {
   title: string;
@@ -138,12 +139,54 @@ export function checkDayRules(date: string, day: RuleDay): RuleResult {
     }
   }
 
+  checkLinkedLifts(day.parts, bad, warn);
+
   if (new Date(`${date}T12:00:00`).getDay() === 4) {
     const ci = day.parts.findIndex((p) => p.kind === 'conditioning');
     const ai = day.parts.findIndex(isAccessory);
     if (ci >= 0 && ai >= 0 && ai < ci) warn('Thursday: conditioning comes before accessories.');
   }
   return { problems, warnings };
+}
+
+const WARM_WORDS = /\bwarm[- ]?ups?\b|\bbuild (?:up )?to\b|\bwork up to\b|\bramp(?:ing)? up\b/i;
+
+/**
+ * Back-to-back blocks of the same lift (lighter sets, then a top set). The app has members
+ * warm up once, before the first block, and carries the bar over to the next (liftChain).
+ */
+function checkLinkedLifts(parts: Part[], bad: (m: string) => void, warn: (m: string) => void) {
+  parts.forEach((p, i) => {
+    if (!p.lift) return;
+    const key = p.lift.movement.trim().toLowerCase();
+    let j = i - 1;
+    while (j >= 0 && parts[j].lift?.movement.trim().toLowerCase() !== key) j--;
+    if (j >= 0 && j !== i - 1) {
+      bad(`"${p.title}" is ${p.lift.movement.toLowerCase()} again after "${parts[j].title}", with other work in between. Put blocks of the same lift back to back, so members warm up once and carry the bar over, or make them one block.`);
+      return;
+    }
+    if (!liftChain(parts, i).length) return;
+    const prev = parts[i - 1];
+    for (let l = 0; l < 3; l++) {
+      const mine = p.lift.pct[l];
+      const theirs = prev.lift!.pct[l];
+      if ((mine == null) !== (theirs == null)) {
+        warn(`"${p.title}" ${LEVEL[l]}: only one of the back-to-back ${p.lift.movement.toLowerCase()} blocks has a percentage, so this level warms up again on "${p.title}".`);
+        continue;
+      }
+      if (mine == null) continue;
+      for (const v of [p.versions[l], p.outdoor?.versions[l]]) {
+        if (v && WARM_WORDS.test(v)) {
+          bad(`"${p.title}" ${LEVEL[l]}: this block carries on from "${prev.title}", so members don't warm up again (the app shows them the plates to add). Take the warm-up out of its text.`);
+          break;
+        }
+      }
+    }
+    const { sets } = liftScheme(p.lift, p.versions[1] ?? '');
+    if (p.minutes && p.minutes > sets * 4 + 4) {
+      warn(`"${p.title}": ${p.minutes} min for ${sets} work set${sets === 1 ? '' : 's'} looks like it still counts a warm-up, but this block carries on from "${prev.title}" with no new warm-up.`);
+    }
+  });
 }
 
 /** Movements used in a day's strength, conditioning and accessory work (not warm-ups or cool-downs). */

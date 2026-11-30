@@ -54,3 +54,34 @@ describe('loading the bar', () => {
     }
   });
 });
+
+import { carryLoads, stackAfter, extraPlates, planLoads as plan2 } from './plates';
+
+describe('carrying on from the block before', () => {
+  it('what is on the bar after the lighter sets is their work set', () => {
+    const first = [95, 145, 195, 230];
+    const after = stackAfter([first]);
+    expect(after.total).toBe(230);
+    expect(after.side).toEqual(plan2(first)[3]!.side);
+  });
+  it('the top set builds on that stack instead of starting over', () => {
+    const start = stackAfter([[95, 145, 195, 230]]);
+    const [top] = carryLoads(start.side, [260]);
+    expect(top!.total).toBe(260);
+    // Keeps the big plates that are already on.
+    const big = start.side.filter((p) => p > 5);
+    expect(top!.side.slice(0, big.length)).toEqual(big);
+  });
+  it('going lighter takes plates off', () => {
+    const start = stackAfter([[95, 145, 195, 230]]);
+    const [back] = carryLoads(start.side, [185]);
+    expect(back!.total).toBe(185);
+  });
+  it('a third block carries on from the second', () => {
+    expect(stackAfter([[95, 145, 195, 230], [260], [275]]).total).toBe(275);
+  });
+  it('lists only the plates you still need', () => {
+    expect(extraPlates([25, 25, 25, 15, 2.5], [25, 25, 25, 15, 15, 2.5])).toEqual([15]);
+    expect(extraPlates([45, 45], [45])).toEqual([]);
+  });
+});

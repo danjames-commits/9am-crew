@@ -489,6 +489,60 @@ export function setPlan(work: number, sets: number, reps: number, bar = 45): Set
   return lines;
 }
 
+// ---------------------------------------------------------------
+// Back-to-back blocks of the same lift (lighter sets, then a top set).
+// Members warm up once, before the first block; later blocks start from
+// whatever is already on the bar.
+// ---------------------------------------------------------------
+const liftKey = (m: string) => m.trim().toLowerCase();
+
+/**
+ * The parts a lift part carries on from: the unbroken run of same-lift parts straight
+ * before it, earliest first. Empty when the part before it is anything else, so two
+ * different lifts, or the same lift with another part in between, each get a full warm-up.
+ */
+export function liftChain<P extends { lift?: { movement: string } }>(parts: P[], index: number): P[] {
+  const m = parts[index]?.lift?.movement;
+  if (!m) return [];
+  const out: P[] = [];
+  for (let j = index - 1; j >= 0 && parts[j].lift && liftKey(parts[j].lift!.movement) === liftKey(m); j--) out.unshift(parts[j]);
+  return out;
+}
+
+/**
+ * One line per run of back-to-back same-lift parts, for the connector (get_days and previews),
+ * so whoever writes the day can see which blocks the app links. Part numbers start at 1.
+ */
+export function liftLinks(parts: { title: string; lift?: { movement: string } }[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    if (!parts[i].lift || liftChain(parts, i).length) continue;
+    let end = i;
+    while (end + 1 < parts.length && liftChain(parts, end + 1).length) end++;
+    if (end === i) continue;
+    const nums = Array.from({ length: end - i + 1 }, (_, k) => i + k + 1);
+    out.push(
+      `Parts ${nums.join(', ')} are back-to-back ${parts[i].lift!.movement.toLowerCase()} blocks: members warm up once, before part ${i + 1}, and each later block starts from what's already on the bar (no warm-up in its text, minutes for the work sets only).`,
+    );
+    i = end;
+  }
+  return out;
+}
+
+/** Work sets and reps for a lift part at one level: from the plan, or read from the text ("5×5", "set of 5"). */
+export function liftScheme(lift: { sets?: number; reps?: number }, text: string): { sets: number; reps: number } {
+  const scheme = text.match(/(\d+)\s*[×x]\s*(\d+)/);
+  const sets = lift.sets ?? (scheme ? Number(scheme[1]) : 1);
+  const reps = lift.reps ?? (scheme ? Number(scheme[2]) : Number(text.match(/set of (\d+)/)?.[1] ?? 5));
+  return { sets, reps };
+}
+
+/** A block that carries on from the one before it (which ended at `from` lb): no warm-up ramp, just the work. */
+export function carryPlan(from: number, work: number, sets: number, reps: number): SetLine[] {
+  void from;
+  return [{ label: 'Work', weight: work, reps, sets }];
+}
+
 /** For "find your N" and test days: a sensible range to aim for, from someone's best so far. */
 export function aimRange(estMax: number, reps: number) {
   // A solid set of N with a rep or two in the tank sits a little under a true N-rep max.

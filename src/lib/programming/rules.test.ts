@@ -92,3 +92,46 @@ describe('checkRepeats', () => {
     expect(checkRepeats(['2026-11-23'], { '2026-11-23': wb, '2026-11-26': wb })).toEqual([]);
   });
 });
+
+describe('back-to-back blocks of the same lift', () => {
+  const squat = (title: string, pct: (number | null)[], text: string, minutes = 8, sets = 1, reps = 2): Part => ({
+    kind: 'strength',
+    label: 'Strength',
+    title,
+    minutes,
+    versions: three(text),
+    lift: { movement: 'Back squat', pct: pct as Part['lift'] extends infer L ? (L extends { pct: infer P } ? P : never) : never, sets, reps },
+  });
+  const lighter = squat('Lighter sets', [70, 75, 75], 'Back squat: 2 sets of 3', 6, 2, 3);
+  const top = squat('Top set', [80, 85, 85], 'Back squat: 1 set of 2');
+  const all = (d: RuleDay, date = '2026-11-16') => checkDayRules(date, d);
+
+  it('passes lighter sets then a top set, back to back', () => {
+    const r = all(dayWith(lighter, top, good));
+    expect(r.problems).toEqual([]);
+    expect(r.warnings).toEqual([]);
+  });
+  it('blocks the same lift split by other work', () => {
+    expect(problemsOf(dayWith(lighter, good, top))).toEqual(expect.arrayContaining([expect.stringMatching(/back squat again after "Lighter sets"/)]));
+  });
+  it('blocks a warm-up written into the block that carries on', () => {
+    const p = problemsOf(dayWith(lighter, squat('Top set', [80, 85, 85], 'Warm up, then back squat 1 set of 2')));
+    expect(p).toHaveLength(3);
+    expect(p[0]).toMatch(/carries on from "Lighter sets"/);
+    expect(problemsOf(dayWith(lighter, squat('Top set', [80, 85, 85], 'Build to 1 set of 2')))).toHaveLength(3);
+  });
+  it('warns when one block has a percentage and the other is by feel', () => {
+    const w = all(dayWith(lighter, squat('Top set', [null, 85, 85], 'Back squat: 1 set of 2'))).warnings;
+    expect(w).toEqual([expect.stringMatching(/Steady: only one/)]);
+  });
+  it('warns when the carried-on block still budgets warm-up time', () => {
+    const w = all(dayWith(lighter, squat('Top set', [80, 85, 85], 'Back squat: 1 set of 2', 14))).warnings;
+    expect(w).toEqual([expect.stringMatching(/14 min for 1 work set/)]);
+  });
+  it('leaves different lifts alone', () => {
+    const dl: Part = { ...top, title: 'Deadlift', lift: { ...top.lift!, movement: 'Deadlift' }, versions: three('Warm up, then deadlift 1 set of 2'), minutes: 14 };
+    const r = all(dayWith(lighter, dl));
+    expect(r.problems).toEqual([]);
+    expect(r.warnings).toEqual([]);
+  });
+});

@@ -6,7 +6,7 @@ Where this file and the app disagree, the app wins. [`src/lib/programming/rules.
 
 Newest ruling wins. Dates in brackets are when Jake set or last changed the rule.
 
-Last updated: Nov 22, 2026 (conditioning variety added).
+Last updated: Nov 29, 2026 (back-to-back blocks of the same lift).
 
 ## Rule 1: evidence first
 
@@ -91,6 +91,12 @@ Every programming decision — every write, rewrite or change: structure, moveme
 - Tested-lift names come from `list_movements`: Back squat, Front squat, Deadlift, Bench press, Strict press, Push press, Power clean, Snatch, Squat clean & jerk.
 - Percentages are of estimated 1RM: e1RM = 3RM × 1.06, or 5RM × 1.13 for the press. RPE 8 cap. Loads round to 5 lb.
 - Prescribed percentages go in steps of 5 (75, 80, 85; no 77.5 or 82.5). **(checked)**
+- **Back-to-back blocks of the same lift** (lighter sets, then a top set) go straight after each other. Members warm up once, before the first block; the app carries the bar over to the next and shows only the plates to change (Nov 29).
+  - Don't split one lift with other work in between. **(checked)** Make it one block, or put the blocks together.
+  - No warm-up in a later block's text ("warm up", "build to", "work up to", "ramp up"). **(checked)**
+  - Give a later block minutes for its work sets only. **(checked: warning,** more than 4 min per work set + 4 min**)** The 4-minute figure is a class-clock estimate, not research.
+  - If only one of the blocks has a percentage at a level, that level warms up again. **(checked: warning)**
+  - Evidence (Nov 29): no study tests a second ramp between same-lift blocks. Indirect evidence supports skipping it: warm-up effects fade with passive rest over roughly 9–15 min (Kapnia 2023; Mohr 2004; Silva 2018 systematic review), and continued work sets with ~2 min rest are not passive rest. A heavier second block after a few minutes is unlikely to be helped or hurt much for general members (PAPE meta-analyses: Wilson 2013, Seitz & Haff 2016, Dobbs 2019; Xu 2025, low certainty). There is **no evidence-based threshold** for adding a bridge set on a big jump; 10–20% jumps come from NSCA 1RM-testing convention, so the app adds none. With other work in between, re-warming is reasonable (Neves 2025, small RCT), which is why split blocks are refused rather than linked.
 - Keep the baseline and retest lines in the coach notes when rewriting them: Week 1 vs Week 8 tests, the Week 2 skill baseline vs the Week 9 retest, and benchmark compare lines (Oct 26).
 
 ## Warm-up and cool-down

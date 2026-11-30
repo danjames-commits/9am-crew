@@ -11,6 +11,7 @@ export const STANDING_RULES = [
   `- ${EVIDENCE_RULE}`,
   '- Read live data with get_days or get_cycle before editing; send whole days back.',
   '- Show the coach this preview and wait. Only call push_changes when the coach says "push".',
+  "- Two blocks of the same lift (lighter sets, then a top set) go back to back. Members warm up once, before the first; the app carries the bar over to the next. Don't write a warm-up into a later block, and give it minutes for its work sets only. get_days lists linked parts in linked_lifts.",
   '- Full rules: docs/programming/RULES.md in the 9am-crew repo.',
 ].join('\n');
 
