@@ -91,7 +91,8 @@ export function Avatar({
             height: badge,
             padding: "0 3px",
             borderRadius: badge / 2,
-            background: "var(--ink)",
+            // Fixed colours: in dark mode --ink turns light, and white on light was unreadable (Dan, Nov 29).
+            background: "#1d2422",
             color: "#fff",
             fontSize: Math.max(9, Math.round(px * 0.24)),
             fontWeight: 800,
