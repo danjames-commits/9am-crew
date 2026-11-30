@@ -84,6 +84,10 @@ function QuickLift({ part, level, movement, ctx, big }: { part: Part; level: num
   const scheme = text.match(/(\d+)\s*[×x]\s*(\d+)/);
   const reps = lift.reps ?? (scheme ? Number(scheme[2]) : 5);
   const planned = weightFor(ctx.maxes[movement.name], lift.pct[i]);
+  // Kept in state: after saving, React resets a form to its defaults, which put the planned
+  // weight back and made a changed number look unsaved (Dan, Nov 30).
+  const [weight, setWeight] = useState(planned != null ? String(planned) : '');
+  const [repsIn, setRepsIn] = useState(String(Math.min(20, reps)));
 
   if (!open) {
     return (
@@ -105,11 +109,11 @@ function QuickLift({ part, level, movement, ctx, big }: { part: Part; level: num
       <div className="row fields">
         <label className="field grow">
           Weight (lb)
-          <input name="weight" type="number" inputMode="decimal" step="0.5" min="1" max="1999" defaultValue={planned ?? undefined} required />
+          <input name="weight" type="number" inputMode="decimal" step="0.5" min="1" max="1999" value={weight} onChange={(e) => setWeight(e.target.value)} required />
         </label>
         <label className="field" style={{ width: 96 }}>
           Reps
-          <input name="reps" type="number" inputMode="numeric" min="1" max="20" defaultValue={Math.min(20, reps)} required />
+          <input name="reps" type="number" inputMode="numeric" min="1" max="20" value={repsIn} onChange={(e) => setRepsIn(e.target.value)} required />
         </label>
       </div>
       <button className="btn primary" disabled={pending}>
