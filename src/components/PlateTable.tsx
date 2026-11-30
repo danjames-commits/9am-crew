@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { BARS, planLoads, plateChange, plateList } from '@/lib/plates';
+import { BARS, carryLoads, extraPlates, planLoads, plateChange, plateList, type Loading } from '@/lib/plates';
+
+const sumOf = (ps: number[]) => ps.reduce((a, b) => a + b, 0);
 
 interface Line {
   label: string;
@@ -32,27 +34,31 @@ function Plate({ p, n }: { p: number; n?: number }) {
 }
 
 /**
- * The sets, each with what to put on the bar (per side) under it, and a "Grab" list of
- * every plate the lift needs. Plates only ever go on, so it's all "add this".
+ * The sets, each with what to put on the bar (per side) next to it, and a "Grab" list of
+ * the plates the block needs. A block that carries on from the one before (`start` is
+ * already on the bar) only lists the plates still to fetch, and its first row says what
+ * to change from that stack.
  */
-export function PlateTable({ lines, setsId }: { lines: Line[]; setsId?: string }) {
-  const [bar, setBar] = useState<number>(45);
-  useEffect(() => {
-    try {
-      const b = Number(localStorage.getItem('bar-weight'));
-      if (BARS.includes(b as (typeof BARS)[number])) setBar(b);
-    } catch {}
-  }, []);
-  const pickBar = (b: number) => {
-    setBar(b);
-    try {
-      localStorage.setItem('bar-weight', String(b));
-    } catch {}
-  };
-  const loads = planLoads(lines.map((l) => l.weight), bar);
-  // The heaviest set's stack is everything to grab (two of each, one per side).
-  const fullest = loads.reduce<number[]>((acc, l) => (l && l.side.length > acc.length ? l.side : acc), []);
-  const grab = [...new Set(fullest)].sort((a, b) => b - a).map((p) => ({ p, n: fullest.filter((x) => x === p).length * 2 }));
+export function PlateTable({
+  lines,
+  setsId,
+  bar,
+  onBar,
+  start,
+}: {
+  lines: Line[];
+  setsId?: string;
+  bar: number;
+  onBar: (b: number) => void;
+  start?: Loading;
+}) {
+  const weights = lines.map((l) => l.weight);
+  const loads = start ? carryLoads(start.side, weights, bar) : planLoads(weights, bar);
+  // The heaviest set's stack is everything to grab (two of each, one per side), less what's already on.
+  const fullest = loads.reduce<number[]>((acc, l) => (l && sumOf(l.side) > sumOf(acc) ? l.side : acc), []);
+  const need = start ? extraPlates(start.side, fullest) : fullest;
+  const grab = [...new Set(need)].sort((a, b) => b - a).map((p) => ({ p, n: need.filter((x) => x === p).length * 2 }));
+  const pickBar = onBar;
 
   return (
     <>
@@ -78,21 +84,26 @@ export function PlateTable({ lines, setsId }: { lines: Line[]; setsId?: string }
         <tbody>
           {lines.map((l, k) => {
             const load = loads[k];
-            const prev = k > 0 ? loads[k - 1] : null;
-            const add = load && l.weight != null && l.weight >= bar ? plateChange(prev?.side ?? [], load.side) : null;
+            const prevSide = k > 0 ? loads[k - 1]?.side ?? [] : start?.side ?? [];
+            const add = load && l.weight != null && l.weight >= bar ? plateChange(prevSide, load.side) : null;
+            const same = !!start && k === 0 && add != null && !add.on.length && !add.off.length;
             return (
               <tr key={k} style={{ borderTop: k ? '1px solid rgba(23,66,61,0.15)' : 'none', fontWeight: l.label === 'Work' ? 800 : 500 }}>
                 <td style={{ padding: '6px 0' }}>
                   {l.label}
                   {add && (add.on.length > 0 || add.off.length > 0) && (
-                    <span className="plate-add" aria-label={`Each side: ${add.off.length ? `take off ${plateList(add.off)}, ` : ''}add ${plateList(add.on)}`}>
-                      {add.off.length > 0 && <span className="plate-off">off {plateList(add.off)},</span>}
-                      <span>{k === 0 || !prev?.side.length ? 'each side' : 'add'}</span>
+                    <span
+                      className="plate-add"
+                      aria-label={`Each side: ${[add.off.length ? `take off ${plateList(add.off)}` : '', add.on.length ? `add ${plateList(add.on)}` : ''].filter(Boolean).join(', ')}`}
+                    >
+                      {add.off.length > 0 && <span className="plate-off">off {plateList(add.off)}{add.on.length ? ',' : ''}</span>}
+                      {add.on.length > 0 && <span>{prevSide.length ? 'add' : 'each side'}</span>}
                       {add.on.map((p, i) => (
                         <Plate key={i} p={p} />
                       ))}
                     </span>
                   )}
+                  {same && <span className="plate-add">same bar</span>}
                 </td>
                 <td style={{ padding: '6px 0', textAlign: 'right', whiteSpace: 'nowrap' }}>
                   {l.sets > 1 ? `${l.sets} sets × ` : ''}

@@ -190,4 +190,47 @@ export function planLoads(weights: (number | null)[], bar = 45): (Loading | null
   return result;
 }
 
-export const plateList = (ps: number[]) => ps.map((p) => String(p)).join(' + ');
+/** Plates for one weight, starting from what's on the bar now: the fewest plates to move. */
+export function loadFrom(weight: number, bar: number, now: number[]): Loading | null {
+  if (weight < bar) return null;
+  const total = nearest(weight, bar);
+  return { side: bestSide(total, bar, now), total };
+}
+
+/** Plates for each set of a block that starts with `start` already on the bar (per side). */
+export function carryLoads(start: number[], weights: (number | null)[], bar = 45): (Loading | null)[] {
+  let now = start;
+  return weights.map((w) => {
+    const load = w == null ? { side: [], total: bar } : loadFrom(w, bar, now);
+    if (load) now = load.side;
+    return load;
+  });
+}
+
+/**
+ * What's on the bar after a run of back-to-back blocks of one lift. The first block builds
+ * up from the empty bar (planLoads); each later block carries on from the one before.
+ */
+export function stackAfter(blocks: (number | null)[][], bar = 45): Loading {
+  let now: Loading = { side: [], total: bar };
+  blocks.forEach((weights, b) => {
+    const loads = b === 0 ? planLoads(weights, bar) : carryLoads(now.side, weights, bar);
+    const last = [...loads].reverse().find((l): l is Loading => l != null);
+    if (last) now = last;
+  });
+  return now;
+}
+
+/** Plates on `to` that aren't already in `from` (both per side), heaviest first. */
+export function extraPlates(from: number[], to: number[]): number[] {
+  const left = [...from];
+  const out: number[] = [];
+  for (const p of to) {
+    const i = left.indexOf(p);
+    if (i >= 0) left.splice(i, 1);
+    else out.push(p);
+  }
+  return out.sort((a, b) => b - a);
+}
+
+export const plateList =(ps: number[]) => ps.map((p) => String(p)).join(' + ');

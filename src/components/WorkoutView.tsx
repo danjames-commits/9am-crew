@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { setLevel as saveLevel } from '@/app/actions';
 import { LEVELS, type Level, type Part } from '@/lib/types';
 import { YourNumbers } from './YourNumbers';
+import { liftChain } from '@/lib/programming/engine';
 import { ScaleHelper } from './ScaleHelper';
 import type { WeatherCall } from '@/lib/weather-rules';
 import { Icon } from './Icon';
@@ -185,7 +186,7 @@ export function WorkoutView({
               )}
               {w.headline && <h3 style={{ fontSize: 20 }}>{w.headline}</h3>}
               <PartBody body={w.body} />
-              {p.lift && <YourNumbers part={w.useOutdoor ? { ...p, versions: w.versions } : p} level={level} maxes={maxes} />}
+              {p.lift && <YourNumbers part={w.useOutdoor ? { ...p, versions: w.versions } : p} level={level} maxes={maxes} before={liftChain(parts, k)} />}
               <QuickLog part={p} level={level} outside={outside} ctx={ctx} />
             </div>
           </details>

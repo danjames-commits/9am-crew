@@ -234,3 +234,31 @@ describe('next test week', () => {
     expect(nextTestIndex([{ kind: 'build' }], 0)).toBe(-1);
   });
 });
+
+import { liftChain, liftScheme, carryPlan } from './engine';
+
+describe('back-to-back blocks of the same lift', () => {
+  const sq = { lift: { movement: 'Back squat' } };
+  const dl = { lift: { movement: 'Deadlift' } };
+  const other = {};
+  it('a block carries on from the same lift straight before it', () => {
+    expect(liftChain([other, sq, sq], 2)).toEqual([sq]);
+    expect(liftChain([sq, sq, sq], 2)).toEqual([sq, sq]);
+    expect(liftChain([{ lift: { movement: 'back squat ' } }, sq], 1)).toHaveLength(1);
+  });
+  it('a different lift, or the same lift with something in between, starts fresh', () => {
+    expect(liftChain([sq, dl], 1)).toEqual([]);
+    expect(liftChain([sq, other, sq], 2)).toEqual([]);
+    expect(liftChain([sq], 0)).toEqual([]);
+    expect(liftChain([sq, other], 1)).toEqual([]);
+  });
+  it('reads sets and reps from the plan, then the text', () => {
+    expect(liftScheme({ sets: 2, reps: 3 }, '')).toEqual({ sets: 2, reps: 3 });
+    expect(liftScheme({}, 'Back squat 5×5')).toEqual({ sets: 5, reps: 5 });
+    expect(liftScheme({}, '1 set of 2')).toEqual({ sets: 1, reps: 2 });
+  });
+  it('a carried-on block is just the work, no warm-up ramp', () => {
+    expect(carryPlan(230, 260, 1, 2)).toEqual([{ label: 'Work', weight: 260, reps: 2, sets: 1 }]);
+    expect(carryPlan(260, 210, 3, 5)).toEqual([{ label: 'Work', weight: 210, reps: 5, sets: 3 }]);
+  });
+});

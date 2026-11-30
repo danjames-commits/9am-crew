@@ -10,6 +10,7 @@ import { PartBody, levelGroups, partWords } from "./PartText";
 import { setOutKit, type KitChanges } from "@/lib/workout-kit";
 import { KitList } from "./EquipmentStrip";
 import { YourNumbers } from "./YourNumbers";
+import { liftChain } from "@/lib/programming/engine";
 import { QuickLog, type QuickLogContext } from "./QuickLog";
 import { RoundCounter, countsRounds, roundsTarget } from "./RoundCounter";
 import {
@@ -416,6 +417,7 @@ export function FollowMode({
             ctx={ctx}
             notes={perPart[screen as number]}
             clock={clock}
+            liftBefore={liftChain(parts, screen as number)}
           />
         )}
 
@@ -476,6 +478,7 @@ function PartScreen({
   ctx,
   notes,
   clock,
+  liftBefore,
 }: {
   clock?: {
     info: ClockInfo;
@@ -492,6 +495,8 @@ function PartScreen({
   maxes: Record<string, number>;
   ctx: QuickLogContext;
   notes: CoachNoteSection[];
+  /** Same-lift blocks straight before this one (liftChain), so it carries on from them. */
+  liftBefore: Part[];
 }) {
   const shown = partWords(part, level - 1, outside);
   return (
@@ -573,6 +578,7 @@ function PartScreen({
                 level={level}
                 maxes={maxes}
                 setsId={`${ctx.classDate}:${index}:${level}`}
+                before={liftBefore}
               />
             )}
             <QuickLog

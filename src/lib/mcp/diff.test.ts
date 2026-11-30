@@ -59,3 +59,37 @@ describe('previewText', () => {
     expect(previewText(r.items)).toMatch(/✗ .*past/);
   });
 });
+
+describe('back-to-back same-lift blocks in previews', () => {
+  const sq = (title: string, pct: [number, number, number], text: string, minutes: number, sets: number, reps: number): Part => ({
+    kind: 'strength',
+    label: 'Strength',
+    title,
+    minutes,
+    versions: [text, text, text],
+    lift: { movement: 'Back squat', pct, sets, reps },
+  });
+  const lighter = sq('Lighter sets', [70, 75, 75], 'Back squat: 2 sets of 3', 6, 2, 3);
+  const top = sq('Top set', [80, 85, 85], 'Back squat: 1 set of 2', 8, 1, 2);
+  const put = (date: string, parts: Part[]) => ({ kind: 'put_day', date, title: 'Squat day', focus: 'Squat', why: 'Strength', parts });
+
+  it('names the linked blocks on a new day', () => {
+    const r = validateChanges([put('2026-11-02', [warmup, lighter, top, conditioning])], ctxFor([]));
+    expect(previewText(r.items)).toMatch(/linked: Parts 2, 3 are back-to-back back squat blocks/);
+  });
+
+  it('refuses a day that splits the same lift, and says the link is gone', () => {
+    const ctx = ctxFor([]);
+    ctx.days['2026-11-02'] = { status: 'published', updated_at: 'u', title: 'Squat day', focus: 'Squat', why: 'Strength', parts: [warmup, lighter, top, conditioning] };
+    const r = validateChanges([put('2026-11-02', [warmup, lighter, conditioning, top])], ctx);
+    expect(r.ok).toBe(false);
+    expect(previewText(r.items)).toMatch(/✗ .*back squat again after "Lighter sets"/);
+  });
+
+  it('says when an edit unlinks blocks', () => {
+    const ctx = ctxFor([]);
+    ctx.days['2026-11-02'] = { status: 'published', updated_at: 'u', title: 'Squat day', focus: 'Squat', why: 'Strength', parts: [warmup, lighter, top, conditioning] };
+    const r = validateChanges([put('2026-11-02', [warmup, lighter, conditioning])], ctx);
+    expect(previewText(r.items)).toMatch(/no longer linked: Parts 2, 3/);
+  });
+});

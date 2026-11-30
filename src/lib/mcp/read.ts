@@ -1,5 +1,6 @@
 // Pure shaping for the MCP read tools (no database access here).
 import { classDays, daysBetween, weekday } from '../dates';
+import { liftLinks } from '../programming/engine';
 import type { Part } from '../types';
 
 export const MAX_RANGE_DAYS = 70;
@@ -41,6 +42,8 @@ export type DayView = {
   why?: string;
   status?: 'draft' | 'published';
   parts?: Part[];
+  /** Read-only: which parts the app links as back-to-back blocks of one lift (liftLinks). Not sent back. */
+  linked_lifts?: string[];
   coach_notes?: string | null;
   updated_at?: string;
 };
@@ -55,7 +58,8 @@ export function dayView(row: WorkoutRow | null, date: string, note: string | nul
     cycle: c ? { id: c.id, name: c.name } : null,
   };
   if (!row) return base;
-  return { ...base, title: row.title, focus: row.focus, why: row.why, status: row.status, parts: row.parts, coach_notes: note, updated_at: row.updated_at };
+  const links = liftLinks(row.parts);
+  return { ...base, title: row.title, focus: row.focus, why: row.why, status: row.status, parts: row.parts, ...(links.length ? { linked_lifts: links } : {}), coach_notes: note, updated_at: row.updated_at };
 }
 
 /** Every class day (Mon–Fri) from..to inclusive. */

@@ -1,5 +1,6 @@
 // Compact before/after text for a batch of changes, for the coach to read in chat.
 import { WEEKDAYS } from '../programming/plan';
+import { liftLinks } from '../programming/engine';
 import { LEVELS, type Part } from '../types';
 import { same, type CycleRow, type DayPreview, type ItemResult, type NotesPreview } from './changes';
 
@@ -71,6 +72,7 @@ function dayLines(before: DayPreview | null, after: DayPreview): string[] {
     const lines = [`new day: ${after.title} (${after.status})`];
     after.parts.forEach((p, i) => lines.push(`  ${i + 1}. ${p.title}`));
     if (after.notes) lines.push(`  coach notes: ${cut(oneLine(after.notes))}`);
+    lines.push(...liftLinks(after.parts).map((l) => `linked: ${l}`));
     return lines;
   }
   const lines: string[] = [];
@@ -79,6 +81,11 @@ function dayLines(before: DayPreview | null, after: DayPreview): string[] {
   }
   const count = Math.max(before.parts.length, after.parts.length);
   for (let i = 0; i < count; i++) lines.push(...partLines(i + 1, before.parts[i], after.parts[i]));
+  // Back-to-back same-lift blocks: say which are linked, and which links this change breaks.
+  const was = liftLinks(before.parts);
+  const now = liftLinks(after.parts);
+  if (lines.length) lines.push(...now.map((l) => `linked: ${l}`));
+  lines.push(...was.filter((l) => !now.includes(l)).map((l) => `no longer linked: ${l}`));
   return lines;
 }
 
