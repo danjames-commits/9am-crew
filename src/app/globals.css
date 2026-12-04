@@ -835,3 +835,9 @@ html.halloween body::before {
 :root[data-dark] .cycle .bar.now { outline-color: var(--gold-ink); }
 :root[data-dark] .goal-line { border-top-color: rgba(255, 255, 255, 0.1); }
 :root[data-dark] .digest-in { color: #1c2321; }
+
+.bar-builder { display: grid; gap: 8px; background: var(--teal-soft); color: var(--teal-ink); border-radius: 12px; padding: 4px 10px 10px; }
+.bb-stack, .bb-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bb-label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.75; margin-right: 2px; }
+.bb-total { margin-left: auto; font-size: 16px; }
+.bar-builder button.plate-chip { font: inherit; font-size: 14px; font-weight: 800; padding: 6px 10px; border-radius: 12px; cursor: pointer; min-height: 36px; touch-action: manipulation; }

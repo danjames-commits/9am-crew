@@ -11,7 +11,7 @@ interface Line {
   sets: number;
 }
 
-const LOOK: Record<string, { h: number; w: number; fill: string; ink: string }> = {
+export const LOOK: Record<string, { h: number; w: number; fill: string; ink: string }> = {
   '45': { h: 60, w: 9, fill: '#2f6fdb', ink: '#fff' },
   '35': { h: 55, w: 8, fill: '#f2b705', ink: '#221829' },
   '25': { h: 50, w: 7, fill: '#3a9a4a', ink: '#fff' },
@@ -23,7 +23,7 @@ const LOOK: Record<string, { h: number; w: number; fill: string; ink: string }> 
 };
 
 /** A small plate chip in the plate's colour. */
-function Plate({ p, n }: { p: number; n?: number }) {
+export function Plate({ p, n }: { p: number; n?: number }) {
   const look = LOOK[String(p)];
   return (
     <span className="plate-chip" style={{ background: look.fill, color: look.ink }}>

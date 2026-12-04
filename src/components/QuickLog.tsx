@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { logLift } from '@/app/actions';
 import type { Part } from '@/lib/types';
 import type { Benchmark } from '@/lib/benchmarks';
@@ -7,6 +7,9 @@ import { weightFor } from '@/lib/programming/engine';
 import { shortDate } from '@/lib/dates';
 import { BenchmarkLogForm } from './BenchmarkLogForm';
 import { parseRound } from '@/lib/round-parse';
+import { loadBar } from '@/lib/plates';
+import { useBar } from '@/lib/useBar';
+import { BarBuilder } from './BarBuilder';
 
 type LiftResult = { error?: string; ok?: boolean; isPr?: boolean; at?: number } | null;
 
@@ -87,6 +90,15 @@ function QuickLift({ part, level, movement, ctx, big }: { part: Part; level: num
   // Kept in state: after saving, React resets a form to its defaults, which put the planned
   // weight back and made a changed number look unsaved (Dan, Nov 30).
   const [weight, setWeight] = useState(planned != null ? String(planned) : '');
+  // What's on the bar, so the weight can be built from plates instead of added up in your head.
+  const [bar, setBar] = useBar();
+  const [side, setSide] = useState<number[]>(() => (planned != null ? loadBar(planned, 45)?.side ?? [] : []));
+  const fromBar = (b: number, s: number[]) => setWeight(String(b + 2 * s.reduce((a, x) => a + x, 0)));
+  // Until someone taps a plate, keep the starting stack matched to their saved bar.
+  const touched = useRef(false);
+  useEffect(() => {
+    if (!touched.current && planned != null) setSide(loadBar(planned, bar)?.side ?? []);
+  }, [bar, planned]);
   const [repsIn, setRepsIn] = useState(String(Math.min(20, reps)));
 
   if (!open) {
@@ -106,6 +118,20 @@ function QuickLift({ part, level, movement, ctx, big }: { part: Part; level: num
       </div>
       <input type="hidden" name="movement_id" value={movement.id} />
       <input type="hidden" name="logged_on" value={ctx.classDate > ctx.today ? ctx.today : ctx.classDate} />
+      <BarBuilder
+        bar={bar}
+        onBar={(b) => {
+          touched.current = true;
+          setBar(b);
+          fromBar(b, side);
+        }}
+        side={side}
+        onSide={(s) => {
+          touched.current = true;
+          setSide(s);
+          fromBar(bar, s);
+        }}
+      />
       <div className="row fields">
         <label className="field grow">
           Weight (lb)
