@@ -208,7 +208,9 @@ function addOnto(total: number, bar: number, now: number[]): number[] | null {
   const smallOff = now.length - big.length;
   let best: number[] | null = null;
   let cost = Infinity;
-  for (const extra of SIDES) {
+  // A lone change plate is fine on top of big plates already on the bar.
+  const extras = big.length ? [...SIDES, ...SMALL_PLATES.map((p) => [p])] : SIDES;
+  for (const extra of extras) {
     const side = [...big, ...extra];
     if (side.filter((p) => p > 5).length > 7) continue;
     if (Math.abs(bar + 2 * sum(side) - total) > 1e-9) continue;

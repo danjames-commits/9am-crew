@@ -544,6 +544,22 @@ export function carryPlan(from: number, work: number, sets: number, reps: number
 }
 
 /** For "find your N" and test days: a sensible range to aim for, from someone's best so far. */
+/**
+ * A "build to a heavy N" day, laid out in pounds: the usual warm-ups up to the low end of the
+ * aim range, then two or three tries climbing to the top of it (Dan, Dec 7: show the plates).
+ */
+export function buildLadder(estMax: number, reps: number, bar = 45): SetLine[] {
+  const { low, high } = aimRange(estMax, reps);
+  const warm = setPlan(low, 1, reps, bar).filter((l) => l.label !== 'Work');
+  // Tries 10 lb apart on loads that need no 2.5s (bar + 10s), so each one only adds plates.
+  const snap = (w: number) => bar + Math.round((w - bar) / 10) * 10;
+  const first = snap(low);
+  const last = Math.max(first + 10, snap(high));
+  const tries: number[] = [];
+  for (let w = first; w <= last && tries.length < 4; w += 10) if (w > bar) tries.push(w);
+  return [...warm, ...tries.map((w) => ({ label: 'Try', weight: w, reps, sets: 1 }))];
+}
+
 export function aimRange(estMax: number, reps: number) {
   // A solid set of N with a rep or two in the tank sits a little under a true N-rep max.
   const pctOfMax = reps <= 1 ? 0.9 : reps <= 3 ? 0.85 : reps <= 5 ? 0.8 : 0.7;

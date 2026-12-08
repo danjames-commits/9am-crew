@@ -53,7 +53,17 @@ export function PlateTable({
   start?: Loading;
 }) {
   const weights = lines.map((l) => l.weight);
-  const loads = start ? carryLoads(start.side, weights, bar) : planLoads(weights, bar);
+  // A build day's extra tries each need their exact weight: plan up to the first try, then add on.
+  const firstTry = lines.findIndex((l) => l.label === 'Try');
+  const loads = start
+    ? carryLoads(start.side, weights, bar)
+    : firstTry >= 0 && firstTry < lines.length - 1
+      ? (() => {
+          const head = planLoads(weights.slice(0, firstTry + 1), bar);
+          const from = head[firstTry]?.side ?? [];
+          return [...head, ...carryLoads(from, weights.slice(firstTry + 1), bar)];
+        })()
+      : planLoads(weights, bar);
   // The heaviest set's stack is everything to grab (two of each, one per side), less what's already on.
   const fullest = loads.reduce<number[]>((acc, l) => (l && sumOf(l.side) > sumOf(acc) ? l.side : acc), []);
   const need = start ? extraPlates(start.side, fullest) : fullest;
@@ -88,7 +98,7 @@ export function PlateTable({
             const add = load && l.weight != null && l.weight >= bar ? plateChange(prevSide, load.side) : null;
             const same = !!start && k === 0 && add != null && !add.on.length && !add.off.length;
             return (
-              <tr key={k} style={{ borderTop: k ? '1px solid rgba(23,66,61,0.15)' : 'none', fontWeight: l.label === 'Work' ? 800 : 500 }}>
+              <tr key={k} style={{ borderTop: k ? '1px solid rgba(23,66,61,0.15)' : 'none', fontWeight: l.label === 'Work' || l.label === 'Try' ? 800 : 500 }}>
                 <td style={{ padding: '6px 0' }}>
                   {l.label}
                   {add && (add.on.length > 0 || add.off.length > 0) && (

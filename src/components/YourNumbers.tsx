@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import type { Part } from '@/lib/types';
-import { aimRange, carryPlan, liftScheme, setPlan, weightFor, type SetLine } from '@/lib/programming/engine';
+import { aimRange, buildLadder, carryPlan, liftScheme, setPlan, weightFor, type SetLine } from '@/lib/programming/engine';
 import { stackAfter } from '@/lib/plates';
 import { useBar } from '@/lib/useBar';
 import { PlateTable } from './PlateTable';
@@ -45,6 +45,7 @@ export function YourNumbers({ part, level, maxes, setsId, before = [] }: { part:
         <b>Your numbers</b>
         <br />
         Based on your {movement.toLowerCase()} so far, aim for about <b>{low}–{high} lb</b> for a solid set of {reps}. If it moves well, go up; if not, stay there.
+        <PlateTable lines={buildLadder(est, reps, bar)} bar={bar} onBar={setBar} />
       </div>
     );
   }
