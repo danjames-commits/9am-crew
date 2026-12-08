@@ -48,16 +48,41 @@ export function QuickLog({ part, level, outside, ctx, big = false, counterId }: 
   return <QuickLift part={part} level={level} movement={movement} ctx={ctx} big={big} />;
 }
 
+/** What the round counter on this screen counted: whole rounds and how far into the next one. */
+function counterScore(counterId?: string): { rounds: number; partial?: number[] } {
+  if (!counterId) return { rounds: 0 };
+  try {
+    const st = JSON.parse(localStorage.getItem(`rounds:${counterId}:stations`) ?? 'null');
+    if (st?.all?.length) {
+      const all = st.all as { n: number; partial: number[] }[];
+      const withPartial = all.filter((b) => b.partial.some(Boolean)).pop();
+      return { rounds: all.reduce((s, b) => s + b.n, 0), partial: withPartial?.partial };
+    }
+    return { rounds: Number(localStorage.getItem(`rounds:${counterId}`)) || 0 };
+  } catch {
+    return { rounds: 0 };
+  }
+}
+
+/** The round counter's "Save to benchmark" button opens the form below it, filled in. */
+export const SAVE_EVENT = 'rounds-save';
+
 function QuickBenchmark({ bench, level, ctx, big, roundText, counterId }: { bench: Benchmark; level: number; ctx: QuickLogContext; big: boolean; roundText: string; counterId?: string }) {
   const [open, setOpen] = useState(false);
-  const counted = () => {
-    if (!counterId) return 0;
-    try {
-      return Number(localStorage.getItem(`rounds:${counterId}`)) || 0;
-    } catch {
-      return 0;
-    }
-  };
+  const [fresh, setFresh] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!counterId) return;
+    const go = (e: Event) => {
+      if ((e as CustomEvent).detail !== counterId) return;
+      setOpen(true);
+      setFresh((f) => f + 1);
+      setTimeout(() => box.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+    };
+    window.addEventListener(SAVE_EVENT, go);
+    return () => window.removeEventListener(SAVE_EVENT, go);
+  }, [counterId]);
+  const score = open ? counterScore(counterId) : { rounds: 0 };
   if (!open) {
     return (
       <button type="button" className={`btn ${big ? 'big' : ''} log-btn`} onClick={() => setOpen(true)}>
@@ -66,14 +91,14 @@ function QuickBenchmark({ bench, level, ctx, big, roundText, counterId }: { benc
     );
   }
   return (
-    <div className="quick-log stack tight">
+    <div className="quick-log stack tight" ref={box}>
       <div className="row between">
         <b>Your {bench.name} result</b>
         <button type="button" className="btn small ghost" onClick={() => setOpen(false)}>
           Close
         </button>
       </div>
-      <BenchmarkLogForm benchmarks={[bench]} myLevel={level} today={ctx.today} fixed={{ benchmarkId: bench.id, date: ctx.classDate, level, round: parseRound(roundText), rounds: counted() }} />
+      <BenchmarkLogForm key={fresh} benchmarks={[bench]} myLevel={level} today={ctx.today} fixed={{ benchmarkId: bench.id, date: ctx.classDate, level, round: parseRound(roundText), rounds: score.rounds, partial: score.partial }} />
     </div>
   );
 }

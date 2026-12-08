@@ -11,7 +11,7 @@ import { setOutKit, type KitChanges } from "@/lib/workout-kit";
 import { KitList } from "./EquipmentStrip";
 import { YourNumbers } from "./YourNumbers";
 import { liftChain } from "@/lib/programming/engine";
-import { QuickLog, type QuickLogContext } from "./QuickLog";
+import { QuickLog, partBenchmark, type QuickLogContext } from "./QuickLog";
 import { RoundCounter, countsRounds, roundsTarget } from "./RoundCounter";
 import {
   ClockNowBar,
@@ -566,6 +566,7 @@ function PartScreen({
                 id={`${ctx.classDate}:${index}`}
                 target={roundsTarget(`${shown.headline ?? ""}\n${shown.body}`)}
                 text={`${shown.headline ?? ""}\n${shown.body}`}
+                benchmark={partBenchmark(part, outside, ctx.benchmarks)?.name}
               />
             )}
             {part.lift && (

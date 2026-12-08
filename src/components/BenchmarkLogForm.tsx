@@ -22,7 +22,7 @@ export function BenchmarkLogForm({
   myLevel: number;
   today: string;
   /** Logging from a workout: this benchmark, this day, this level. */
-  fixed?: { benchmarkId: number; date: string; level: number; round?: RoundItem[]; rounds?: number };
+  fixed?: { benchmarkId: number; date: string; level: number; round?: RoundItem[]; rounds?: number; partial?: number[] };
   onDone?: () => void;
 }) {
   const [benchmarkId, setBenchmarkId] = useState<number>(fixed?.benchmarkId ?? benchmarks[0]?.id);
@@ -34,8 +34,11 @@ export function BenchmarkLogForm({
   const [rounds, setRounds] = useState(fixed?.rounds ? String(fixed.rounds) : '');
   // How far into the unfinished round, movement by movement (when the workout lists them).
   const roundItems = fixed?.round ?? [];
-  const [partial, setPartial] = useState<number[]>(() => roundItems.map(() => 0));
-  const [reps, setReps] = useState('');
+  const [partial, setPartial] = useState<number[]>(() => roundItems.map((_, i) => fixed?.partial?.[i] ?? 0));
+  const [reps, setReps] = useState(() => {
+    const r = fixed?.partial ? partialRound(roundItems, fixed.partial).reps : 0;
+    return r ? String(r) : '';
+  });
   const [amount, setAmount] = useState('');
   const [capped, setCapped] = useState(false);
   const [note, setNote] = useState('');

@@ -31,9 +31,9 @@ function cheer(left: number, target: number) {
  * A big tap counter for rounds during the workout. Remembered on this phone for the day.
  * With a set number of rounds it counts down: "3 to go", a dot per round, and a cheer.
  */
-export function RoundCounter({ id, target = null, text = '' }: { id: string; target?: number | null; text?: string }) {
+export function RoundCounter({ id, target = null, text = '', benchmark }: { id: string; target?: number | null; text?: string; benchmark?: string }) {
   const items = target ? [] : parseRound(text);
-  if (items.length) return <StationCounter id={id} items={items} blocks={blockCount(text)} />;
+  if (items.length) return <StationCounter id={id} items={items} blocks={blockCount(text)} benchmark={benchmark} />;
   return <SimpleCounter id={id} target={target} />;
 }
 
@@ -128,7 +128,7 @@ const scoreText = (items: RoundItem[], b: Block) => {
  * you got into the last one. Several blocks ("3 × 7 min") each keep their own score.
  * Remembered on this phone for the day; the total rounds feed the log below, like before.
  */
-export function StationCounter({ id, items, blocks }: { id: string; items: RoundItem[]; blocks: number }) {
+export function StationCounter({ id, items, blocks, benchmark }: { id: string; items: RoundItem[]; blocks: number; benchmark?: string }) {
   const key = `rounds:${id}:stations`;
   const empty = (): Block[] => Array.from({ length: blocks }, () => ({ n: 0, partial: items.map(() => 0) }));
   const [all, setAll] = useState<Block[]>(empty);
@@ -238,6 +238,11 @@ export function StationCounter({ id, items, blocks }: { id: string; items: Round
         {scoreText(items, b)}
         {blocks > 1 && all.some((x) => x.n) ? ` · total ${all.reduce((s, x) => s + x.n, 0)} rounds + ${all.reduce((s, x) => s + repsOf(items, x.partial), 0)} reps` : ''}
       </p>
+      {benchmark && (b.n > 0 || hasPartial) && (
+        <button type="button" className="btn primary" onClick={() => window.dispatchEvent(new CustomEvent('rounds-save', { detail: id }))}>
+          ★ Save to benchmark
+        </button>
+      )}
       {(b.n > 0 || hasPartial) && (
         <button
           type="button"
