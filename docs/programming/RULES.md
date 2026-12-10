@@ -6,7 +6,7 @@ Where this file and the app disagree, the app wins. [`src/lib/programming/rules.
 
 Newest ruling wins. Dates in brackets are when Jake set or last changed the rule.
 
-Last updated: Nov 29, 2026 (back-to-back blocks of the same lift).
+Last updated: Dec 10, 2026 (Cycle 2 start date, coach notes when moving a day).
 
 ## Rule 1: evidence first
 
@@ -17,11 +17,12 @@ Every programming decision — every write, rewrite or change: structure, moveme
 - Change only what Jake asked for. His examples illustrate the idea; they are not a fixed list or a second program.
 - Read live data with the connector (`get_days`, `get_cycle`) before editing. Never edit from memory or from these docs.
 - Send whole days back. Don't patch one part on its own.
+- When moving or swapping a day to another date, always send `coach_notes` in the `put_day`. Leaving it out keeps the target date's old notes. Check moved notes for weekday-specific lines (such as "Thursday is the lower-intensity day") and fix them (Dec 7).
 - Show a side-by-side of the full current day next to the full proposed day, plus the verbatim preview text.
 - Fix every ✗ and re-preview. Never call `push_changes` until Jake says "push". Only call `undo_push` when he says "undo that".
 - If a batch is split, report every change-set id.
 - Only today and later can change (Halifax time). Today can change only until a member enters something for it, and today can't be deleted.
-- Cycles run back to back with no gap. Cycle 2 starts Mon Dec 21, 2026.
+- Cycle 2 starts Mon Jan 4, 2027. Dec 21, 2026 to Jan 1, 2027 are two stand-alone holiday weeks outside any cycle, planned separately (Nov 22).
 
 ## Levels
 
