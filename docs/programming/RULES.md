@@ -101,9 +101,28 @@ Every programming decision — every write, rewrite or change: structure, moveme
 
 ## Warm-up and cool-down
 
-- Every warm-up has at least 2 stretches relevant to the day's work, and so does every cool-down. **(checked: warning)** The checker counts stretch words in the Strong version.
+- Every warm-up has at least 2 stretches relevant to the day's work, and so does every cool-down. **(checked: warning)** The checker counts stretch words in the Strong version, so name at least two of: stretch, pigeon, child's pose, 90/90, pry, pass-throughs, thread-the-needle, cat-cows, forward fold, spiderman lunge, dead hang.
 - The warm-up preps the day's actual movements, not a generic template.
 - Do an exercise-science pass on warm-ups and cool-downs: ramp, prep, stretch, mobilise (Oct 26).
+
+### Warm-up standard (Dec 10)
+
+- **Order, not labels.** Build each warm-up in this order: raise heart rate and temperature, stretch, activate the muscles the day uses, then prime the main lift or test. Never write the phase names ("Raise", "Stretch", "Activate", "Prime") in member text; just list the movements, one line per step (Dec 10).
+- **Vary the stretches day to day.** Pick stretches for the day's joints and don't reuse the same set on back-to-back class days. Draw from a wide pool: pigeon, 90/90 hip switches, cossack squats, spiderman lunges with reach, world's greatest stretch, thread-the-needles, open books, cat-cows, down dog to cobra, scorpions, leg swings, forward fold to deep squat, child's pose with side reach, PVC or band pass-throughs, deep squat hold with elbow pry, dead hangs, couch and calf stretches. Old favourites can come back, just not every day (Dec 10).
+- **Mostly dynamic stretches.** Use controlled dynamic stretches by default. Short static holds (20–30 s) are fine where they help a position, and always come before dynamic work. Long holds (60 s+) go in the cool-down (Dec 10).
+- **Vary the raise.** Don't open with the same 2 min on the rower or bike every day. Rotate rope, bodyweight circuits (jumping jacks, inchworms, air squats, lunges) and short machine pieces, so the class isn't queuing for machines (Dec 10).
+- **Activate before heavy lifts.** Squat and hinge days get bracing and glute work (glute bridges, bird dogs, goblet or kettlebell patterns); pulling and pressing days get scap work (scap pull-ups, scap push-ups, band pull-aparts) (Dec 10).
+- **Ramp sets have numbers.** Never write "warm-up sets" or "build-up sets" alone. Write the ramp, for example `Back squat: empty bar × 8 · 45% × 5 · 55% × 3`, then the work sets. On build-to-heavy test days the test ladder is the specific warm-up; the warm-up ends with "then straight into the test ladder" (Dec 10).
+- **Prime tests.** Before an engine test, finish with a building effort (for example 2 × 250 m row, building, or 2 × 200 m strides), ideally about 10 min before the test starts (Dec 10).
+- Put the reason and the source for the day's warm-up choices in one short "Warm-up:" line in the coach notes when it isn't obvious.
+- **Evidence (Dec 10):**
+  - Warm-ups improve performance in 79% of measured outcomes (Fradkin 2010, systematic review and meta-analysis of 32 studies). Strong.
+  - Static holds under 60 s cost about 1.1% and the cost disappears when dynamic work follows; dynamic stretching adds about 1.3% (Behm 2016 review). Strong.
+  - Dynamic stretching improves range of motion and later force, power, sprint and jump performance, with controlled reps better than ballistic ones (Opplert & Babault 2018 review). Moderate: many studies show no effect. Dynamic is not clearly better than static for range of motion (Behm 2023 narrative review), which is why short holds are still allowed.
+  - Progressive specific ramp sets beat a single light set for squat and bench (Ribeiro 2020, small crossover). Moderate. High-load dynamic warm-ups improve upper-body strength and power (McCrary 2015 systematic review). Strong per the authors.
+  - Heavy-intensity priming helps endurance performance most consistently, and a hard prime helps most with roughly 9–20 min before the effort (Goulding 2023 review). Moderate, results mixed.
+  - Variety raises exercise adherence (Sylvester 2016 RCT, small-to-moderate effect), and how exercise feels during the session predicts future activity (Rhodes & Kates 2015 systematic review). Moderate.
+  - The raise, activate, prime order itself (Jeffreys 2007 RAMP) is an expert framework, not tested as a package. The specific activation drills and ramp percentages are convention.
 
 ## Programming hygiene
 
@@ -129,3 +148,5 @@ Don't apply these old versions.
 | 400 m + 1 mile test pair | 1 km run or 1,000 m row (Oct 16) |
 | Loads heavier first with kg in brackets (`53/35 lb (24/16 kg)`) | Pounds only, lighter first (`35/53 lb`) |
 | Percentages like 77.5% / 82.5% | Steps of 5 |
+| "warm-up sets" or "build-up sets" with no numbers | Ramp sets written out with percentages (Dec 10) |
+| Same warm-up stretches daily; phase labels in member text | Varied, mostly dynamic stretches; no phase labels (Dec 10) |
