@@ -13,12 +13,14 @@ import { ReactionMenu } from './ReactionMenu';
 import { pillLabel, same, summarize, type Reaction } from '@/lib/reactions';
 import { haptic } from '@/lib/haptics';
 import { useMessagePress } from '@/lib/useMessagePress';
+import { afterTap, sameVote, type Poll, type PollVote } from '@/lib/polls';
+import { NewPollSheet, PollCard } from './Poll';
 
 export interface ChatMessage {
   id: number;
   user_id: string | null;
   body: string;
-  kind: 'text' | 'pr' | 'recap' | 'milestone';
+  kind: 'text' | 'pr' | 'recap' | 'milestone' | 'poll';
   lift_log_id: number | null;
   created_at: string;
 }
@@ -38,6 +40,8 @@ export function ChatRoom({
   lastRead,
   art = {},
   isAdmin = false,
+  initialPolls = [],
+  initialVotes = [],
 }: {
   initial: ChatMessage[];
   initialCheers: Cheer[];
@@ -50,11 +54,17 @@ export function ChatRoom({
   /** Personal-best drawings by message id (url once drawn). */
   art?: Record<number, { url?: string; userId: string; movementId: number }>;
   isAdmin?: boolean;
+  initialPolls?: Poll[];
+  initialVotes?: PollVote[];
 }) {
   const supabase = useMemo(() => supabaseBrowser(), []);
   const [messages, setMessages] = useState(initial);
   const [cheers, setCheers] = useState(initialCheers);
   const [reactions, setReactions] = useState(initialReactions);
+  const [polls, setPolls] = useState<Record<number, Poll>>(() => Object.fromEntries(initialPolls.map((p) => [p.message_id, p])));
+  const [votes, setVotes] = useState(initialVotes);
+  const [pollOpen, setPollOpen] = useState(false);
+  const closePollSheet = useCallback(() => setPollOpen(false), []);
   // The message whose reaction menu is open (hold a message, or tap its reactions).
   const [menuFor, setMenuFor] = useState<number | null>(null);
   const openMenu = useCallback((id: number) => setMenuFor(id), []);
@@ -118,6 +128,19 @@ export function ChatRoom({
         const r = p.old as Reaction;
         setReactions((list) => list.filter((x) => !same(x, r)));
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'polls' }, (p) => {
+        if (p.eventType === 'DELETE') return;
+        const poll = p.new as Poll;
+        setPolls((all) => ({ ...all, [poll.message_id]: poll }));
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'poll_votes' }, (p) => {
+        const v = p.new as PollVote;
+        setVotes((list) => (list.some((x) => sameVote(x, v)) ? list : [...list, v]));
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'poll_votes' }, (p) => {
+        const v = p.old as PollVote;
+        setVotes((list) => list.filter((x) => !sameVote(x, v)));
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
@@ -129,9 +152,28 @@ export function ChatRoom({
     if (menuFor != null && !messages.some((m) => m.id === menuFor)) setMenuFor(null);
   }, [messages, menuFor]);
 
-  // Look up names of anyone new, including people who reacted but never posted.
+  // A poll that arrived live, before its answers did (or while the connection was down): fetch them.
+  const fetching = useRef(new Set<number>());
   useEffect(() => {
-    const ids = [...messages.map((m) => m.user_id), ...reactions.map((r) => r.user_id)];
+    const missing = messages.filter((m) => m.kind === 'poll' && !polls[m.id] && !fetching.current.has(m.id)).map((m) => m.id);
+    if (!missing.length) return;
+    missing.forEach((id) => fetching.current.add(id));
+    supabase
+      .from('polls')
+      .select('message_id, options, multi, closed_at, poll_votes(user_id, option_idx)')
+      .in('message_id', missing)
+      .then(({ data }) => {
+        missing.forEach((id) => fetching.current.delete(id));
+        if (!data?.length) return;
+        setPolls((all) => ({ ...all, ...Object.fromEntries(data.map(({ poll_votes, ...p }) => [p.message_id, p as Poll])) }));
+        const got = data.flatMap((p) => ((p.poll_votes ?? []) as { user_id: string; option_idx: number }[]).map((v) => ({ message_id: p.message_id as number, ...v })));
+        setVotes((list) => [...list, ...got.filter((v) => !list.some((x) => sameVote(x, v)))]);
+      });
+  }, [messages, polls, supabase]);
+
+  // Look up names of anyone new, including people who reacted or voted but never posted.
+  useEffect(() => {
+    const ids = [...messages.map((m) => m.user_id), ...reactions.map((r) => r.user_id), ...votes.map((v) => v.user_id)];
     const missing = [...new Set(ids)].filter((id): id is string => !!id && !(id in names));
     if (!missing.length) return;
     supabase
@@ -144,7 +186,7 @@ export function ChatRoom({
           setAnimals((a) => ({ ...a, ...Object.fromEntries(data.map((p) => [p.id, p.animal ?? null])) }));
         }
       });
-  }, [messages, reactions, names, supabase]);
+  }, [messages, reactions, votes, names, supabase]);
   const people = useMemo(
     () => Object.fromEntries(Object.keys(names).map((id) => [id, { name: names[id], animal: animals[id] }])),
     [names, animals],
@@ -201,6 +243,39 @@ export function ChatRoom({
     }
   }
 
+  async function createPoll(question: string, options: string[], multi: boolean): Promise<string | null> {
+    const { data, error } = await supabase.rpc('create_poll', { p_question: question, p_options: options, p_multi: multi });
+    if (error || !data) return error?.message && !/not allowed/.test(error.message) ? error.message : 'Poll didn’t post. Try again.';
+    const m = data as ChatMessage;
+    setPolls((all) => ({ ...all, [m.id]: { message_id: m.id, options, multi, closed_at: null } }));
+    addMessage(m);
+    setPollOpen(false);
+    return null;
+  }
+
+  async function vote(messageId: number, option: number) {
+    const poll = polls[messageId];
+    if (!poll || poll.closed_at) return;
+    haptic();
+    const before = votes.filter((v) => v.message_id === messageId && v.user_id === meId);
+    const next = afterTap(before.map((v) => v.option_idx), option, poll.multi);
+    const swap = (from: PollVote[], to: PollVote[]) =>
+      setVotes((l) => [...l.filter((v) => !from.some((x) => sameVote(x, v))), ...to.filter((v) => !l.some((x) => sameVote(x, v)))]);
+    const after = next.map((option_idx) => ({ message_id: messageId, user_id: meId, option_idx }));
+    swap(before, after);
+    const { error } = await supabase.rpc('vote_poll', { p_message: messageId, p_option: option });
+    if (error) {
+      swap(after, before);
+      setError(/closed/i.test(error.message) ? 'That poll is closed.' : 'Vote didn’t count. Try again.');
+    }
+  }
+
+  async function endPoll(messageId: number) {
+    const { error } = await supabase.rpc('close_poll', { p_message: messageId });
+    if (error) setError('Couldn’t end the poll. Try again.');
+    else setPolls((all) => (all[messageId] ? { ...all, [messageId]: { ...all[messageId], closed_at: all[messageId].closed_at ?? new Date().toISOString() } } : all));
+  }
+
   /** Double-tap: add a ❤️ (never removes it, like Instagram). */
   function doubleTapHeart(messageId: number) {
     if (reactions.some((r) => r.message_id === messageId && r.user_id === meId && r.emoji === '❤️')) return;
@@ -247,7 +322,7 @@ export function ChatRoom({
 
   /** What the menu shows of the message. */
   function previewOf(m: ChatMessage) {
-    const text = m.kind === 'milestone' ? `🎉 ${parseInt(m.body, 10) || 0} classes` : m.body;
+    const text = m.kind === 'milestone' ? `🎉 ${parseInt(m.body, 10) || 0} classes` : m.kind === 'poll' ? `📊 ${m.body}` : m.body;
     const mine = m.kind === 'text' && m.user_id === meId;
     return (
       <div className={`bubble react-menu-msg ${mine ? 'mine' : ''}`}>
@@ -286,6 +361,26 @@ export function ChatRoom({
           </div>
           {pillFor(m, 'left')}
           {reactBtn(m, mine ? 'your milestone' : `${firstName(name)}’s milestone`)}
+        </div>
+      );
+    }
+    if (m.kind === 'poll') {
+      return (
+        <div key={m.id} className={`stack tight ${hostClass(m)}`}>
+          <PollCard
+            question={m.body}
+            poll={polls[m.id]}
+            votes={votes}
+            meId={meId}
+            who={mine ? 'You' : firstName(name)}
+            canClose={mine || isAdmin}
+            names={names}
+            headProps={pressProps(m)}
+            onVote={(o) => vote(m.id, o)}
+            onClose={() => endPoll(m.id)}
+          />
+          {pillFor(m, 'left')}
+          {reactBtn(m, mine ? 'your poll' : `${firstName(name)}’s poll`)}
         </div>
       );
     }
@@ -343,6 +438,15 @@ export function ChatRoom({
         ))}
       </div>
       <form onSubmit={send} className="row chat-form">
+        <button
+          type="button"
+          className="btn ghost chat-poll-btn"
+          aria-label="New poll"
+          title="New poll"
+          onClick={() => setPollOpen(true)}
+        >
+          <Icon name="poll" />
+        </button>
         <label htmlFor="msg" className="sr-only">
           Message
         </label>
@@ -380,6 +484,7 @@ export function ChatRoom({
         </button>
       </form>
       {error && <p className="small" role="alert">{error}</p>}
+      {pollOpen && <NewPollSheet onCreate={createPoll} onCancel={closePollSheet} />}
       {menuFor != null &&
         (() => {
           const m = messages.find((x) => x.id === menuFor);
