@@ -98,7 +98,7 @@ export function PlateTable({
             const add = load && l.weight != null && l.weight >= bar ? plateChange(prevSide, load.side) : null;
             const same = !!start && k === 0 && add != null && !add.on.length && !add.off.length;
             return (
-              <tr key={k} style={{ borderTop: k ? '1px solid rgba(23,66,61,0.15)' : 'none', fontWeight: l.label === 'Work' || l.label === 'Try' ? 800 : 500 }}>
+              <tr key={k} style={{ borderTop: k ? '1px solid color-mix(in srgb, currentColor 18%, transparent)' : 'none', fontWeight: l.label === 'Work' || l.label === 'Try' ? 800 : 500 }}>
                 <td style={{ padding: '6px 0' }}>
                   {l.label}
                   {add && (add.on.length > 0 || add.off.length > 0) && (

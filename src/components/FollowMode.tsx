@@ -69,7 +69,11 @@ export function FollowMode({
   const setOut = setOutKit(parts, outside, kitChanges);
   const [size, setSize] = useState(() => {
     try {
-      return Number(localStorage.getItem("follow-size") ?? 1) || 1;
+      // 0 is a real choice (the smallest text), so don't fall back on a falsy value.
+      const saved = Number(localStorage.getItem("follow-size") ?? 1);
+      return Number.isInteger(saved) && saved >= 0 && saved < SIZES.length
+        ? saved
+        : 1;
     } catch {
       return 1;
     }
