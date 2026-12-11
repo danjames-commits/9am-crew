@@ -151,12 +151,24 @@ export function ChatRoom({
   );
 
   const firstScroll = useRef(true);
+  // Whether you're reading at the bottom, measured before a new message grows the page.
+  const atBottom = useRef(true);
   useEffect(() => {
+    const check = () => {
+      const el = document.documentElement;
+      atBottom.current = el.scrollHeight - (window.scrollY + window.innerHeight) < 200;
+    };
+    window.addEventListener('scroll', check, { passive: true });
+    return () => window.removeEventListener('scroll', check);
+  }, []);
+  useEffect(() => {
+    const last = messages[messages.length - 1];
     if (firstScroll.current && newLine.current) newLine.current.scrollIntoView({ block: 'center' });
     // Scroll the page itself to its end. Scrolling the end marker into view would leave the last
     // message hidden behind the sticky composer and the fixed tab bar, which both sit over the
-    // bottom of the screen.
-    else window.scrollTo({ top: document.documentElement.scrollHeight });
+    // bottom of the screen. Someone else's message only scrolls you down if you were already at the
+    // bottom, so scrolling up to read isn't yanked away.
+    else if (firstScroll.current || atBottom.current || last?.user_id === meId) window.scrollTo({ top: document.documentElement.scrollHeight });
     firstScroll.current = false;
   }, [messages.length]);
 
@@ -289,7 +301,8 @@ export function ChatRoom({
         </div>
       );
     }
-    const showName = !mine && (i === 0 || messages[i - 1].user_id !== m.user_id || messages[i - 1].kind === 'pr');
+    // A card (best, recap, milestone) breaks the run, so the next message names its sender again.
+    const showName = !mine && (i === 0 || messages[i - 1].user_id !== m.user_id || messages[i - 1].kind !== 'text');
     if (m.kind === 'pr' && m.lift_log_id) {
       const these = cheers.filter((c) => c.lift_log_id === m.lift_log_id);
       const cheered = these.some((c) => c.user_id === meId);

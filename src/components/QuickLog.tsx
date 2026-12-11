@@ -39,13 +39,13 @@ export function QuickLog({ part, level, outside, ctx, big = false, counterId }: 
     ) : null;
   }
   if (bench) {
-    return <QuickBenchmark bench={bench} level={level} ctx={ctx} big={big} roundText={(outside && part.outdoor ? part.outdoor.versions : part.versions)[level - 1] ?? ''} counterId={counterId} />;
+    return <QuickBenchmark key={level} bench={bench} level={level} ctx={ctx} big={big} roundText={(outside && part.outdoor ? part.outdoor.versions : part.versions)[level - 1] ?? ''} counterId={counterId} />;
   }
   const lift = part.lift;
   if (!lift) return null;
   const movement = ctx.movements.find((m) => m.name === lift.movement);
   if (!movement) return null;
-  return <QuickLift part={part} level={level} movement={movement} ctx={ctx} big={big} />;
+  return <QuickLift key={level} part={part} level={level} movement={movement} ctx={ctx} big={big} />;
 }
 
 /** What the round counter on this screen counted: whole rounds and how far into the next one. */
@@ -160,7 +160,23 @@ function QuickLift({ part, level, movement, ctx, big }: { part: Part; level: num
       <div className="row fields">
         <label className="field grow">
           Weight (lb)
-          <input name="weight" type="number" inputMode="decimal" step="0.5" min="1" max="1999" value={weight} onChange={(e) => setWeight(e.target.value)} required />
+          <input
+            name="weight"
+            type="number"
+            inputMode="decimal"
+            step="0.5"
+            min="1"
+            max="1999"
+            value={weight}
+            onChange={(e) => {
+              // Typing a weight rebuilds the stack above, so the two never disagree.
+              setWeight(e.target.value);
+              touched.current = true;
+              const w = Number(e.target.value);
+              setSide(w > 0 ? (loadBar(w, bar)?.side ?? []) : []);
+            }}
+            required
+          />
         </label>
         <label className="field" style={{ width: 96 }}>
           Reps
