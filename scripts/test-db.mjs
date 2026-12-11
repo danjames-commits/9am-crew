@@ -43,6 +43,7 @@ await db.exec(readFileSync(new URL('../supabase/migration-020-clock-findings.sql
 await db.exec(readFileSync(new URL('../supabase/migration-024-mcp.sql', import.meta.url), 'utf8'));
 await db.exec(readFileSync(new URL('../supabase/migration-030-workout-surveys.sql', import.meta.url), 'utf8'));
 await db.exec(readFileSync(new URL('../supabase/migration-034-mcp-today.sql', import.meta.url), 'utf8'));
+await db.exec(readFileSync(new URL('../supabase/migration-037-polls.sql', import.meta.url), 'utf8'));
 
 const A = '00000000-0000-0000-0000-00000000000a';
 const B = '00000000-0000-0000-0000-00000000000b';
@@ -554,5 +555,51 @@ assert.equal(r.rows[0].has, false);
 r = await as(A, `select public.mcp_day_has_entries('${today}') as has`);
 assert.equal(r.rows[0].has, true);
 ok('mcp: only admins get an answer about a day');
+
+
+// Polls (migration 037). A is an admin, B a member.
+await fails(B, `insert into public.messages (body, kind) values ('fake', 'poll')`, 'poll without answers');
+await fails(B, `select public.create_poll('Brunch?', array['Yes'])`, 'one answer');
+await fails(B, `select public.create_poll('Brunch?', array['Yes', ' yes '])`, 'duplicate answers');
+await fails(B, `select public.create_poll('  ', array['Yes', 'No'])`, 'blank question');
+r = await as(B, `select id, kind, body from public.create_poll('Brunch Saturday?', array[' Yes ', '', 'No', 'Maybe'])`);
+const poll = r.rows[0].id;
+assert.deepEqual([r.rows[0].kind, r.rows[0].body], ['poll', 'Brunch Saturday?']);
+r = await db.query(`select options, multi from public.polls where message_id = ${poll}`);
+assert.deepEqual([r.rows[0].options, r.rows[0].multi], [['Yes', 'No', 'Maybe'], false]);
+ok('polls: members post a poll; blank answers dropped, bad polls refused');
+
+const myVotes = async (u, id = poll) => (await as(u, `select option_idx from public.poll_votes where message_id = ${id} and user_id = '${u}' order by 1`)).rows.map((x) => x.option_idx);
+await as(A, `select public.vote_poll(${poll}, 0)`);
+await as(A, `select public.vote_poll(${poll}, 2)`);
+assert.deepEqual(await myVotes(A), [2]);
+await as(A, `select public.vote_poll(${poll}, 2)`);
+assert.deepEqual(await myVotes(A), []);
+await fails(A, `select public.vote_poll(${poll}, 3)`, 'no such answer');
+await fails(B, `insert into public.poll_votes (message_id, option_idx) values (${poll}, 0)`, 'vote around the rules');
+ok('polls: one-answer poll moves or takes back your vote');
+
+r = await as(A, `select id from public.create_poll('Which days?', array['Mon', 'Wed', 'Fri'], true)`);
+const multi = r.rows[0].id;
+await as(B, `select public.vote_poll(${multi}, 0)`);
+await as(B, `select public.vote_poll(${multi}, 2)`);
+assert.deepEqual(await myVotes(B, multi), [0, 2]);
+ok('polls: multi-answer poll keeps several votes');
+
+await as(A, `select public.vote_poll(${poll}, 1)`);
+await fails(B, `select public.close_poll(${multi})`, 'close someone else’s poll');
+await as(B, `select public.close_poll(${poll})`);
+await fails(A, `select public.vote_poll(${poll}, 0)`, 'vote on a closed poll');
+assert.deepEqual(await myVotes(A), [1]);
+r = await as(B, `select id from public.create_poll('Admin ends this', array['a', 'b'])`);
+await as(A, `select public.close_poll(${r.rows[0].id})`);
+r = await db.query(`select closed_at from public.polls where message_id = ${r.rows[0].id}`);
+assert.ok(r.rows[0].closed_at);
+ok('polls: the asker or an admin ends a poll, then votes stop');
+
+await as(B, `delete from public.messages where id = ${poll}`);
+r = await db.query(`select (select count(*)::int from public.polls where message_id = ${poll}) as p, (select count(*)::int from public.poll_votes where message_id = ${poll}) as v`);
+assert.deepEqual([r.rows[0].p, r.rows[0].v], [0, 0]);
+ok('polls: deleting the message removes the poll and its votes');
 
 console.log(`\nDatabase checks passed: ${passed}`);

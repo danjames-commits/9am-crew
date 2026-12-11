@@ -26,6 +26,7 @@ const PATHS: Record<string, React.ReactNode> = {
     </>
   ),
   check: <path d="M5 12l5 5L20 7" />,
+  poll: <path d="M5 20V10M12 20V4M19 20v-6" />,
 };
 
 export function Icon({ name, size = 22, stroke = 2 }: { name: keyof typeof PATHS | string; size?: number; stroke?: number }) {
